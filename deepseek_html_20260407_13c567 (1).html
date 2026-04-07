@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>环保税计算器 · 网页版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #e9f0e9;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 20px 16px 48px;
+            color: #1a2a1f;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
+        }
+
+        .card-title {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 4px solid #2e7d32;
+            padding-left: 14px;
+            color: #1e3a1e;
+        }
+
+        .form-row {
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 6px;
+            color: #2c3e2c;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 1rem;
+            border: 1px solid #cbd5c0;
+            border-radius: 20px;
+            background: #fefef7;
+            transition: 0.2s;
+            font-family: inherit;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #2e7d32;
+            box-shadow: 0 0 0 3px rgba(46,125,50,0.2);
+        }
+
+        .inline-hint {
+            font-size: 0.75rem;
+            color: #5f7d5c;
+            margin-top: 4px;
+            margin-left: 8px;
+        }
+
+        .row-flex {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .row-flex > * {
+            flex: 1;
+        }
+
+        .pollutant-item {
+            background: #f8faf5;
+            border-radius: 20px;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #e2e8d5;
+        }
+
+        .pollutant-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .pollutant-name {
+            color: #1b3b1b;
+        }
+
+        .pollutant-value {
+            background: #e6f0e3;
+            padding: 2px 10px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+        }
+
+        .emission-input {
+            margin-top: 6px;
+        }
+
+        .emission-input input {
+            background: white;
+            padding: 10px 12px;
+        }
+
+        .badge {
+            background: #dcebd8;
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        button {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 14px;
+            border-radius: 40px;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        button:active {
+            background: #1b5e20;
+            transform: scale(0.97);
+        }
+
+        .result-area {
+            background: #eef3ea;
+            border-radius: 28px;
+            padding: 18px;
+            margin-top: 12px;
+        }
+
+        .result-line {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed #bdd4b0;
+            font-size: 1rem;
+        }
+
+        .result-line.total {
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: #1c4d1c;
+            border-bottom: none;
+            margin-top: 8px;
+        }
+
+        .refund {
+            color: #b85c00;
+        }
+
+        hr {
+            margin: 16px 0;
+            border: none;
+            border-top: 2px dotted #cfe2c6;
+        }
+
+        .footnote {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #5a6e55;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- 主计算卡片 -->
+    <div class="card">
+        <div class="card-title">📊 环境保护税计算器</div>
+
+        <!-- 用户类型 -->
+        <div class="form-row">
+            <label>👥 用户类型</label>
+            <select id="userType">
+                <option value="general">一般工业企业（监测数据）</option>
+                <option value="small">小型企业（核定征收）</option>
+                <option value="livestock">畜禽养殖业</option>
+                <option value="tertiary">第三产业（餐饮/服务）</option>
+            </select>
+            <div class="inline-hint" id="userTypeHint">* 一般企业按实际排放×当量计算</div>
+        </div>
+
+        <!-- 省份快捷填充 (税额参考) -->
+        <div class="form-row">
+            <label>🗺️ 省份快捷填充 (参考税额)</label>
+            <select id="provinceSelect">
+                <option value="">-- 手动输入税额或选择省份 --</option>
+                <option value="bj">北京市 (大气12 / 水14)</option>
+                <option value="sh">上海市 (大气1.2 / 水2.8) *部分因子较高请核实</option>
+                <option value="gd">广东省 (大气1.8 / 水2.8)</option>
+                <option value="js">江苏省 (大气4.8 / 水5.6)</option>
+                <option value="zj">浙江省 (大气1.2 / 水1.4)</option>
+                <option value="sd">山东省 (大气1.2 / 水1.4) *高污染因子单独调整</option>
+                <option value="hb">河北省 (大气4.8 / 水5.6) *分地区三档</option>
+                <option value="jl">吉林省 (大气1.2 / 水1.4)</option>
+            </select>
+        </div>
+
+        <div class="row-flex">
+            <div class="form-row" style="flex:1">
+                <label>💨 大气税额 (元/污染当量)</label>
+                <input type="number" id="airTaxRate" step="0.1" placeholder="例: 1.2" value="1.2">
+            </div>
+            <div class="form-row" style="flex:1">
+                <label>💧 水污染物税额 (元/当量)</label>
+                <input type="number" id="waterTaxRate" step="0.1" placeholder="例: 1.4" value="1.4">
+            </div>
+        </div>
+
+        <!-- 污染物动态列表：大气 & 水污染物分开显示 -->
+        <div class="card-title" style="margin-top: 8px;">🌫️ 大气污染物排放</div>
+        <div id="airPollutantsContainer"></div>
+
+        <div class="card-title" style="margin-top: 8px;">💧 水污染物排放</div>
+        <div id="waterPollutantsContainer"></div>
+
+        <!-- 减征优惠 -->
+        <div class="form-row">
+            <label>🏷️ 减征优惠 (浓度低于标准百分比)</label>
+            <select id="reduceSelect">
+                <option value="0">无减征</option>
+                <option value="30">低于标准30% → 减按75%征收</option>
+                <option value="50">低于标准50% → 减按50%征收</option>
+            </select>
+        </div>
+
+        <!-- 预缴退税模拟 -->
+        <div class="form-row">
+            <label>💰 已预缴税额 (元) — 用于退税计算</label>
+            <input type="number" id="prepaidTax" step="10" placeholder="0" value="0">
+        </div>
+
+        <button id="calcBtn">🔢 计算税费 & 退税</button>
+
+        <!-- 结果显示区 -->
+        <div id="resultPanel" class="result-area" style="display: none;">
+            <div class="result-line"><span>📌 大气应税当量数(前3项)</span><span id="airDetail">-</span></div>
+            <div class="result-line"><span>📌 水污染物应税当量数(前5项)</span><span id="waterDetail">-</span></div>
+            <div class="result-line"><span>⚖️ 原始应纳税额</span><span id="originalTax">0.00 元</span></div>
+            <div class="result-line"><span>🎯 减征比例</span><span id="reductionRate">0%</span></div>
+            <div class="result-line total"><span>💰 最终应缴税额</span><span id="finalTax">0.00 元</span></div>
+            <div class="result-line refund" id="refundRow" style="display: none;"><span>🔄 应退税金额 (多缴部分)</span><span id="refundAmount">0.00 元</span></div>
+            <div class="inline-hint" style="margin-top: 12px;">* 当量数排序: 大气取前三，水污染物取前五 (第一类+其他混合排序)</div>
+        </div>
+    </div>
+    <div class="footnote">
+        ⚠️ 税额请根据当地税务局最新公告填写，计算结果仅供参考。<br>
+        污染物当量值依据《环境保护税法》附表。
+    </div>
+</div>
+
+<script>
+    // ---------- 污染物数据库 (当量值表) ----------
+    const AIR_POLLUTANTS = [
+        { name: "二氧化硫", code: "SO2", value: 0.95, unit: "kg" },
+        { name: "氮氧化物", code: "NOx", value: 0.95, unit: "kg" },
+        { name: "烟尘", code: "dust", value: 2.18, unit: "kg" },
+        { name: "一般性粉尘", code: "pd", value: 4.0, unit: "kg" },
+        { name: "汞及其化合物", code: "Hg", value: 0.0001, unit: "kg" },
+        { name: "铅及其化合物", code: "Pb", value: 0.025, unit: "kg" },
+        { name: "苯", code: "benzene", value: 0.05, unit: "kg" },
+        { name: "甲醛", code: "HCHO", value: 0.09, unit: "kg" }
+    ];
+
+    const WATER_POLLUTANTS = [
+        { name: "总汞", code: "Hg_w", value: 0.0005, unit: "kg", category: "first" },
+        { name: "总镉", code: "Cd", value: 0.005, unit: "kg", category: "first" },
+        { name: "总铬", code: "Cr", value: 0.04, unit: "kg", category: "first" },
+        { name: "六价铬", code: "Cr6", value: 0.02, unit: "kg", category: "first" },
+        { name: "总砷", code: "As", value: 0.02, unit: "kg", category: "first" },
+        { name: "化学需氧量(COD)", code: "COD", value: 1.0, unit: "kg", category: "other" },
+        { name: "氨氮", code: "NH3N", value: 0.8, unit: "kg", category: "other" },
+        { name: "悬浮物(SS)", code: "SS", value: 4.0, unit: "kg", category: "other" },
+        { name: "石油类", code: "oil", value: 0.1, unit: "kg", category: "other" }
+    ];
+
+    // 省份税额映射 (仅供参考)
+    const provinceTaxMap = {
+        bj: { air: 12, water: 14 },
+        sh: { air: 1.2, water: 2.8 },
+        gd: { air: 1.8, water: 2.8 },
+        js: { air: 4.8, water: 5.6 },
+        zj: { air: 1.2, water: 1.4 },
+        sd: { air: 1.2, water: 1.4 },
+        hb: { air: 4.8, water: 5.6 },
+        jl: { air: 1.2, water: 1.4 }
+    };
+
+    // 全局存储当前排放数据 (用于渲染输入框并获取值)
+    let airEmissionValues = {};
+    let waterEmissionValues = {};
+
+    // 初始化渲染污染物列表
+    function renderPollutants() {
+        const airContainer = document.getElementById("airPollutantsContainer");
+        const waterContainer = document.getElementById("waterPollutantsContainer");
+
+        // 渲染大气污染物
+        airContainer.innerHTML = '';
+        AIR_POLLUTANTS.forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'pollutant-item';
+            div.innerHTML = `
+                <div class="pollutant-header">
+                    <span class="pollutant-name">${p.name}</span>
+                    <span class="pollutant-value">当量值 ${p.value} ${p.unit}/当量</span>
+                </div>
+                <div class="emission-input">
+                    <input type="number" step="0.01" placeholder="排放量 (kg)" id="air_${p.code}" value="${airEmissionValues[p.code] || 0}">
+                </div>
+            `;
+            airContainer.appendChild(div);
+        });
+
+        // 渲染水污染物
+        waterContainer.innerHTML = '';
+        WATER_POLLUTANTS.forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'pollutant-item';
+            div.innerHTML = `
+                <div class="pollutant-header">
+                    <span class="pollutant-name">${p.name} ${p.category === 'first' ? '🔴第一类' : '🟢其他类'}</span>
+                    <span class="pollutant-value">当量值 ${p.value} ${p.unit}/当量</span>
+                </div>
+                <div class="emission-input">
+                    <input type="number" step="0.01" placeholder="排放量 (kg)" id="water_${p.code}" value="${waterEmissionValues[p.code] || 0}">
+                </div>
+            `;
+            waterContainer.appendChild(div);
+        });
+    }
+
+    // 收集排放量数据
+    function collectEmissions() {
+        let airData = [];
+        for (let p of AIR_POLLUTANTS) {
+            const inputId = `air_${p.code}`;
+            const el = document.getElementById(inputId);
+            let emission = el ? parseFloat(el.value) : 0;
+            if (isNaN(emission)) emission = 0;
+            if (emission > 0) {
+                airData.push({
+                    name: p.name,
+                    code: p.code,
+                    emissionKg: emission,
+                    value: p.value,
+                    pollutionAmount: emission / p.value   // 当量数 = 排放量(kg) / 当量值
+                });
+            }
+        }
+
+        let waterData = [];
+        for (let p of WATER_POLLUTANTS) {
+            const inputId = `water_${p.code}`;
+            const el = document.getElementById(inputId);
+            let emission = el ? parseFloat(el.value) : 0;
+            if (isNaN(emission)) emission = 0;
+            if (emission > 0) {
+                waterData.push({
+                    name: p.name,
+                    code: p.code,
+                    emissionKg: emission,
+                    value: p.value,
+                    category: p.category,
+                    pollutionAmount: emission / p.value
+                });
+            }
+        }
+        return { airData, waterData };
+    }
+
+    // 排序取top N
+    function getTopN(list, n) {
+        return [...list].sort((a,b) => b.pollutionAmount - a.pollutionAmount).slice(0, n);
+    }
+
+    // 计算主逻辑
+    function compute() {
+        // 1. 获取税额
+        let airTaxRate = parseFloat(document.getElementById("airTaxRate").value);
+        let waterTaxRate = parseFloat(document.getElementById("waterTaxRate").value);
+        if (isNaN(airTaxRate)) airTaxRate = 0;
+        if (isNaN(waterTaxRate)) waterTaxRate = 0;
+
+        // 2. 排放数据
+        let { airData, waterData } = collectEmissions();
+
+        // 3. 分别取前N: 大气取前3，水取前5 (环保税法: 第一类水污染物前5，其他类前3；简化版合并排序取前5更符合常规计税)
+        let topAir = getTopN(airData, 3);
+        let topWater = getTopN(waterData, 5);
+
+        // 计算大气应纳税额
+        let airTaxSum = 0;
+        let airItemsDesc = [];
+        for (let item of topAir) {
+            let tax = item.pollutionAmount * airTaxRate;
+            airTaxSum += tax;
+            airItemsDesc.push(`${item.name}(${item.pollutionAmount.toFixed(2)}当量)`);
+        }
+
+        let waterTaxSum = 0;
+        let waterItemsDesc = [];
+        for (let item of topWater) {
+            let tax = item.pollutionAmount * waterTaxRate;
+            waterTaxSum += tax;
+            waterItemsDesc.push(`${item.name}(${item.pollutionAmount.toFixed(2)}当量)`);
+        }
+
+        let originalTotal = airTaxSum + waterTaxSum;
+
+        // 减征优惠
+        let reducePercent = parseInt(document.getElementById("reduceSelect").value);
+        let reductionFactor = 1;
+        if (reducePercent === 30) reductionFactor = 0.75;
+        else if (reducePercent === 50) reductionFactor = 0.5;
+
+        let finalTax = originalTotal * reductionFactor;
+        let reductionRateText = reducePercent === 30 ? "减按75%" : (reducePercent === 50 ? "减按50%" : "无减征");
+
+        // 退税计算
+        let prepaid = parseFloat(document.getElementById("prepaidTax").value);
+        if (isNaN(prepaid)) prepaid = 0;
+        let refund = 0;
+        if (prepaid > finalTax) refund = prepaid - finalTax;
+        else refund = 0;
+
+        // 展示结果
+        document.getElementById("airDetail").innerHTML = airItemsDesc.length ? airItemsDesc.join(", ") : "无应税排放";
+        document.getElementById("waterDetail").innerHTML = waterItemsDesc.length ? waterItemsDesc.join(", ") : "无应税排放";
+        document.getElementById("originalTax").innerText = originalTotal.toFixed(2) + " 元";
+        document.getElementById("reductionRate").innerText = reductionRateText;
+        document.getElementById("finalTax").innerText = finalTax.toFixed(2) + " 元";
+
+        const refundRow = document.getElementById("refundRow");
+        const refundSpan = document.getElementById("refundAmount");
+        if (refund > 0) {
+            refundRow.style.display = "flex";
+            refundSpan.innerText = refund.toFixed(2) + " 元";
+        } else {
+            refundRow.style.display = "none";
+        }
+
+        // 显示结果面板
+        document.getElementById("resultPanel").style.display = "block";
+    }
+
+    // 省份选择事件
+    function bindProvince() {
+        const select = document.getElementById("provinceSelect");
+        select.addEventListener("change", (e) => {
+            const val = e.target.value;
+            if (val && provinceTaxMap[val]) {
+                const tax = provinceTaxMap[val];
+                document.getElementById("airTaxRate").value = tax.air;
+                document.getElementById("waterTaxRate").value = tax.water;
+                // 可选提示
+                const msg = val === 'sh' ? '上海部分高污染因子税额不同，请核实' : (val === 'sd' ? '山东高污染因子如二氧化硫为6.0，可手动调整' : '');
+                if(msg) {
+                    const hintDiv = document.createElement('div');
+                    hintDiv.className = 'inline-hint';
+                    hintDiv.style.color = '#b85c00';
+                    hintDiv.innerText = msg;
+                    const parent = document.getElementById("provinceSelect").parentNode;
+                    let oldHint = parent.querySelector('.temp-hint');
+                    if(oldHint) oldHint.remove();
+                    hintDiv.classList.add('temp-hint');
+                    parent.appendChild(hintDiv);
+                    setTimeout(() => hintDiv.remove(), 2500);
+                }
+            }
+        });
+    }
+
+    // 用户类型提示说明
+    function bindUserType() {
+        const userSelect = document.getElementById("userType");
+        const hintSpan = document.getElementById("userTypeHint");
+        userSelect.addEventListener("change", (e) => {
+            const type = e.target.value;
+            if(type === 'small') hintSpan.innerText = "⚠️ 小型企业：核定征收模式，请根据当地核定系数填报排放量（当前按实测当量演示）";
+            else if(type === 'livestock') hintSpan.innerText = "⚠️ 畜禽养殖业：按存栏量折算水污染物当量，本工具暂按排放量法示意";
+            else if(type === 'tertiary') hintSpan.innerText = "⚠️ 第三产业：按排污特征值系数核算，本工具按常规污染物当量计算供参考";
+            else hintSpan.innerText = "一般工业企业：按实际监测排放量 × 污染当量值计算";
+        });
+    }
+
+    // 初始化 & 监听计算按钮
+    window.addEventListener("DOMContentLoaded", () => {
+        renderPollutants();
+        bindProvince();
+        bindUserType();
+        document.getElementById("calcBtn").addEventListener("click", compute);
+    });
+</script>
+</body>
+</html>
